@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Eval System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Sarabun', sans-serif; }
+        @keyframes fadeInDown {
+            0% { opacity: 0; transform: translateY(-20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeOutUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-20px); }
+        }
+        @keyframes fadeIn {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+        .animate-fade-in-down { animation: fadeInDown 0.3s ease-out forwards; }
+        .animate-fade-out-up { animation: fadeOutUp 0.3s ease-in forwards; }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        
+        /* Hide number input arrows */
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none; margin: 0;
+        }
+        input[type="number"] { -moz-appearance: textfield; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 pb-12">
+
+    <!-- Navbar -->
+    <nav class="bg-indigo-600 text-white shadow-md sticky top-0 z-10">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="clipboard-check" class="w-6 h-6"></i>
+                    <span class="font-bold text-lg tracking-wide">Project Eval System</span>
+                </div>
+                <div class="flex space-x-1">
+                    <button id="tab-form-btn" onclick="switchTab('form')" class="bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center space-x-2">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                        <span>กรอกคะแนน</span>
+                    </button>
+                    <button id="tab-dashboard-btn" onclick="switchTab('dashboard')" class="text-indigo-100 hover:bg-indigo-500 px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center space-x-2">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        <span>แดชบอร์ด & อันดับ</span>
+                    </button>
+                    <button id="tab-admin-btn" onclick="switchTab('admin')" class="text-indigo-100 hover:bg-indigo-500 px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center space-x-2">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                        <span>ตั้งค่า (Admin)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Notification Toast -->
+    <div id="notification" class="hidden fixed top-20 right-4 px-4 py-3 rounded-lg shadow-lg flex items-center space-x-2 z-50">
+        <i id="notif-icon" data-lucide="check-circle" class="w-5 h-5"></i>
+        <span id="notif-msg" class="font-medium"></span>
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+        
+        <!-- === FORM TAB === -->
+        <div id="view-form" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden block">
+            <div class="bg-slate-800 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h2 class="text-xl font-bold text-white flex items-center">
+                    <i data-lucide="file-text" class="w-5 h-5 mr-2 text-indigo-400"></i>
+                    แบบฟอร์มประเมินผลโครงการ
+                </h2>
+                <div class="bg-indigo-500/20 text-indigo-200 px-3 py-1 rounded-full text-sm font-semibold">
+                    คะแนนรวม: <span id="header-total-score">0</span> / 100
+                </div>
+            </div>
+
+            <form id="eval-form" onsubmit="handleSubmit(event)" class="p-6">
+                <!-- Header Info -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 bg-slate-50 p-5 rounded-lg border border-slate-100">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1 flex items-center">
+                            <i data-lucide="users" class="w-4 h-4 mr-1 text-slate-400"></i> Team
+                        </label>
+                        <select id="input-team" required class="w-full px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1 flex items-center">
+                            <i data-lucide="file-text" class="w-4 h-4 mr-1 text-slate-400"></i> Topic
+                        </label>
+                        <select id="input-topic" required class="w-full px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1 flex items-center">
+                            <i data-lucide="user" class="w-4 h-4 mr-1 text-slate-400"></i> Judge
+                        </label>
+                        <select id="input-judge" required class="w-full px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Scoring Criteria -->
+                <div class="space-y-6">
+                    <div class="grid grid-cols-12 gap-4 pb-2 border-b-2 border-slate-800 text-sm font-bold text-slate-700">
+                        <div class="col-span-12 md:col-span-9">หัวข้อ / รายการประเมิน</div>
+                        <div class="col-span-6 md:col-span-1 text-center hidden md:block">เต็ม</div>
+                        <div class="col-span-6 md:col-span-2 text-center hidden md:block">คะแนนที่ได้</div>
+                    </div>
+
+                    <div id="criteria-container">
+                        <!-- Criteria rows will be injected here by JS -->
+                    </div>
+
+                    <!-- Total Score Row -->
+                    <div class="grid grid-cols-12 gap-4 items-center pt-4 pb-4 bg-slate-50 rounded-lg px-4 border border-slate-200">
+                        <div class="col-span-12 md:col-span-10 text-right font-black text-xl text-slate-800">
+                            คะแนนรวมทั้งหมด (Total Score)
+                        </div>
+                        <div class="col-span-12 md:col-span-2 text-center text-2xl font-black text-indigo-700">
+                            <span id="footer-total-score">0</span> <span class="text-sm font-medium text-slate-500">/ 100</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Remarks -->
+                <div class="mt-8">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">
+                        หมายเหตุ / ข้อเสนอแนะเพิ่มเติม (Remarks / Suggestions)
+                    </label>
+                    <textarea id="input-remarks" rows="3" class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none" placeholder="พิมพ์ข้อเสนอแนะที่นี่..."></textarea>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="mt-8 flex justify-end">
+                    <button type="submit" class="flex items-center px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow-sm transition-all transform hover:scale-105">
+                        <i data-lucide="save" class="w-5 h-5 mr-2"></i>
+                        บันทึกผลการประเมิน
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- === DASHBOARD TAB === -->
+        <div id="view-dashboard" class="space-y-6 hidden animate-fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Top 3 Teams -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-4 flex items-center">
+                        <i data-lucide="trophy" class="w-6 h-6 text-white mr-2"></i>
+                        <h2 class="text-xl font-bold text-white">Top 3 Teams (คะแนนรวมสูงสุด)</h2>
+                    </div>
+                    <div class="p-0">
+                        <ul id="list-top-teams" class="divide-y divide-slate-100">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Top 5 Teams by Topic -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-gradient-to-r from-indigo-500 to-blue-500 px-6 py-4 flex items-center">
+                        <i data-lucide="medal" class="w-6 h-6 text-white mr-2"></i>
+                        <h2 class="text-xl font-bold text-white">อันดับสูงสุดแยกตาม Topic (Top 5 Teams)</h2>
+                    </div>
+                    <div class="p-0 max-h-[400px] overflow-y-auto">
+                        <ul id="list-top-topics" class="divide-y divide-slate-100">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Evaluations Table -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-slate-800 px-6 py-4">
+                    <h2 class="text-lg font-bold text-white">ประวัติการให้คะแนนทั้งหมด</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-slate-600">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-700">
+                            <tr>
+                                <th class="px-6 py-3 font-semibold">เวลา</th>
+                                <th class="px-6 py-3 font-semibold">Team</th>
+                                <th class="px-6 py-3 font-semibold">Topic</th>
+                                <th class="px-6 py-3 font-semibold">Judge</th>
+                                <th class="px-6 py-3 font-semibold text-center">คะแนนรวม</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-history" class="divide-y divide-slate-100">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- === ADMIN TAB === -->
+        <div id="view-admin" class="space-y-6 hidden animate-fade-in">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-slate-800 px-6 py-4 flex items-center">
+                    <i data-lucide="settings" class="w-5 h-5 text-white mr-2"></i>
+                    <h2 class="text-xl font-bold text-white">ตั้งค่าระบบ (Admin Settings)</h2>
+                </div>
+                
+                <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Teams Settings -->
+                    <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        <h3 class="font-bold text-slate-800 mb-4 flex items-center">
+                            <i data-lucide="users" class="w-4 h-4 mr-2 text-indigo-500"></i> จัดการรายชื่อ Team
+                        </h3>
+                        <div class="flex space-x-2 mb-4">
+                            <input type="text" id="setting-team-input" class="flex-1 px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" placeholder="เพิ่มทีมใหม่...">
+                            <button type="button" onclick="addSettingItem('teams')" class="bg-indigo-600 text-white px-3 py-2 rounded-md hover:bg-indigo-700 transition"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                        </div>
+                        <ul id="setting-team-list" class="space-y-2 max-h-[300px] overflow-y-auto">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+
+                    <!-- Topics Settings -->
+                    <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        <h3 class="font-bold text-slate-800 mb-4 flex items-center">
+                            <i data-lucide="file-text" class="w-4 h-4 mr-2 text-indigo-500"></i> จัดการรายชื่อ Topic
+                        </h3>
+                        <div class="flex space-x-2 mb-4">
+                            <input type="text" id="setting-topic-input" class="flex-1 px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" placeholder="เพิ่มหัวข้อใหม่...">
+                            <button type="button" onclick="addSettingItem('topics')" class="bg-indigo-600 text-white px-3 py-2 rounded-md hover:bg-indigo-700 transition"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                        </div>
+                        <ul id="setting-topic-list" class="space-y-2 max-h-[300px] overflow-y-auto">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+
+                    <!-- Judges Settings -->
+                    <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        <h3 class="font-bold text-slate-800 mb-4 flex items-center">
+                            <i data-lucide="user" class="w-4 h-4 mr-2 text-indigo-500"></i> จัดการรายชื่อ Judge
+                        </h3>
+                        <div class="flex space-x-2 mb-4">
+                            <input type="text" id="setting-judge-input" class="flex-1 px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" placeholder="เพิ่มกรรมการใหม่...">
+                            <button type="button" onclick="addSettingItem('judges')" class="bg-indigo-600 text-white px-3 py-2 rounded-md hover:bg-indigo-700 transition"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                        </div>
+                        <ul id="setting-judge-list" class="space-y-2 max-h-[300px] overflow-y-auto">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Danger Zone (Data Management) -->
+                <div class="p-6 border-t border-slate-200 bg-slate-50">
+                    <h3 class="font-bold text-slate-800 mb-4 flex items-center text-rose-600">
+                        <i data-lucide="alert-triangle" class="w-5 h-5 mr-2"></i> โซนอันตราย (Danger Zone)
+                    </h3>
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between bg-white p-4 rounded-lg border border-rose-200 shadow-sm">
+                        <div class="mb-4 md:mb-0">
+                            <h4 class="font-bold text-slate-800">ลบผลการประเมินทั้งหมด (Reset Evaluations)</h4>
+                            <p class="text-sm text-slate-500 mt-1">ลบประวัติการให้คะแนนและตารางจัดอันดับทั้งหมดทิ้ง <br class="hidden md:block">แต่ข้อมูลการตั้งค่า (Team, Topic, Judge) จะยังคงอยู่</p>
+                        </div>
+                        <button type="button" onclick="clearAllEvaluations()" class="bg-rose-100 text-rose-700 hover:bg-rose-600 hover:text-white px-4 py-2 rounded-md font-bold transition-colors flex items-center whitespace-nowrap">
+                            <i data-lucide="trash-2" class="w-4 h-4 mr-2"></i> รีเซ็ตผลการประเมิน
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- Data ---
+        const CRITERIA = [
+            {
+                id: 'define', title: '1. Define – ระบุ Pain Point',
+                points: ['ระบุ Pain Point ชัดเจน ว่าช้า–ยุ่งยาก–ผิดพลาด เพราะอะไร', 'อธิบายขั้นตอนปัจจุบัน (As-Is) กระชับ เข้าใจง่าย', 'อธิบายผลกระทบที่เกิดขึ้น (เชิงเวลา/เชิงคุณภาพ)', 'บอกประโยชน์ที่จะเกิดขึ้นถ้าแก้ Pain Point สำเร็จ']
+            },
+            {
+                id: 'design', title: '2. Design – (3C) Cut / Combine / Clarify',
+                points: ['Cut : ขั้นตอนที่ไม่จำเป็นอย่างมีเหตุผล', 'Combine : ลดงานซ้ำซ้อนจนกระบวนการกระชับขึ้น', 'Clarify : บทบาท/กติกา/ความรับผิดชอบให้ชัด', 'ภาพรวมกระบวนการใหม่ (To-Be) ชัดเจน ปฏิบัติได้จริง']
+            },
+            {
+                id: 'digitize', title: '3. Digitize – ใช้เครื่องมือช่วยงาน',
+                points: ['เลือกเครื่องมือ หรือระบบที่เหมาะสม (เช่น Summary 1-page, Q&A)', 'เครื่องมือช่วยลดเวลา/ลดงานซ้ำซ้อน/เพิ่มความถูกต้อง', 'ออกแบบเทมเพลต/ฟอร์มให้ใช้ซ้ำได้ง่าย']
+            },
+            {
+                id: 'deploy', title: '4. Deploy & Regulatory & Compliance',
+                points: ['One-page สรุปครบ 5 หัวข้อ เนื้อหาใน 1 หน้า กระชับและเข้าใจง่าย', 'ขั้นตอนใหม่อธิบายชัด ทำตามได้ทันที', 'ไม่ขัดต่อข้อกำหนด หรือ นโยบายของบริษัท']
+            },
+            {
+                id: 'deliver', title: '5. Deliver – วัดผลลัพธ์ที่ดีขึ้นจริง',
+                points: ['เร็วขึ้นแค่ไหน (Time Saving)', 'ถูกต้องขึ้นแค่ไหน (Error ลดลง)', 'ง่ายขึ้นอย่างไร (ลดขั้นตอน)']
+            }
+        ];
+
+        // --- Storage Logic ---
+        const DEFAULT_SETTINGS = {
+            teams: ['Team Alpha', 'Team Beta', 'Team Gamma'],
+            topics: ['ระบบลดเวลาการออกเอกสาร', 'เพิ่มประสิทธิภาพการตรวจสอบ', 'Digital Workflow'],
+            judges: ['กรรมการ 1', 'กรรมการ 2', 'กรรมการ 3']
+        };
+
+        // ดึงข้อมูลจาก LocalStorage ถ้าไม่มีให้ใช้ค่าเริ่มต้น
+        let evaluations = JSON.parse(localStorage.getItem('evaluations')) || [];
+        let appSettings = JSON.parse(localStorage.getItem('appSettings')) || DEFAULT_SETTINGS;
+
+        function saveSettings() {
+            localStorage.setItem('appSettings', JSON.stringify(appSettings));
+        }
+
+        function saveEvaluations() {
+            localStorage.setItem('evaluations', JSON.stringify(evaluations));
+        }
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCriteriaForm();
+            populateDropdowns();
+            renderAdminLists();
+            lucide.createIcons(); // Initialize Icons
+            updateDashboard(); // Initial empty state
+        });
+
+        function renderCriteriaForm() {
+            const container = document.getElementById('criteria-container');
+            let html = '';
+            
+            CRITERIA.forEach(criterion => {
+                const pointsList = criterion.points.map(p => `<li>${p}</li>`).join('');
+                html += `
+                    <div class="grid grid-cols-12 gap-4 items-start pb-6 border-b border-slate-200">
+                        <div class="col-span-12 md:col-span-9">
+                            <h3 class="font-bold text-slate-800 text-base mb-2">${criterion.title}</h3>
+                            <ul class="list-disc pl-5 space-y-1 text-sm text-slate-600">
+                                ${pointsList}
+                            </ul>
+                        </div>
+                        <div class="col-span-6 md:col-span-1 flex items-center justify-start md:justify-center font-semibold text-slate-400 mt-4 md:mt-0">
+                            <span class="md:hidden mr-2">คะแนนเต็ม:</span> 20
+                        </div>
+                        <div class="col-span-6 md:col-span-2 flex items-center justify-end md:justify-center mt-4 md:mt-0">
+                            <div class="flex items-center space-x-2">
+                                <span class="md:hidden font-semibold text-slate-700">ได้:</span>
+                                <input type="number" id="score-${criterion.id}" min="0" max="20" class="score-input w-20 px-3 py-2 text-center text-lg font-bold text-indigo-700 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-indigo-50/30" placeholder="0-20" oninput="handleScoreChange(this)">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // --- Form Logic ---
+        function handleScoreChange(input) {
+            let val = parseInt(input.value);
+            if (val > 20) input.value = 20;
+            if (val < 0) input.value = 0;
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            let total = 0;
+            document.querySelectorAll('.score-input').forEach(input => {
+                if (input.value) total += parseInt(input.value);
+            });
+            document.getElementById('header-total-score').innerText = total;
+            document.getElementById('footer-total-score').innerText = total;
+            return total;
+        }
+
+        function handleSubmit(e) {
+            e.preventDefault();
+            
+            const team = document.getElementById('input-team').value.trim();
+            const topic = document.getElementById('input-topic').value.trim();
+            const judge = document.getElementById('input-judge').value.trim();
+            const remarks = document.getElementById('input-remarks').value.trim();
+
+            let hasEmptyScores = false;
+            let scores = {};
+            
+            CRITERIA.forEach(c => {
+                const val = document.getElementById(`score-${c.id}`).value;
+                if (val === '') hasEmptyScores = true;
+                scores[c.id] = parseInt(val) || 0;
+            });
+
+            if (hasEmptyScores) {
+                showNotification('กรุณาให้คะแนนให้ครบทุกหัวข้อ', 'error');
+                return;
+            }
+
+            const totalScore = calculateTotal();
+
+            const newEval = {
+                id: Date.now().toString(),
+                team, topic, judge, scores, totalScore, remarks,
+                timestamp: new Date().toISOString()
+            };
+
+            evaluations.unshift(newEval); // Add to beginning
+            saveEvaluations(); // บันทึกคะแนนลง LocalStorage
+            
+            // Reset form
+            document.getElementById('eval-form').reset();
+            calculateTotal(); // reset display total to 0
+            
+            showNotification('บันทึกคะแนนสำเร็จ!', 'success');
+            updateDashboard();
+        }
+
+        // --- UI & Navigation ---
+        function switchTab(tab) {
+            const btnForm = document.getElementById('tab-form-btn');
+            const btnDash = document.getElementById('tab-dashboard-btn');
+            const btnAdmin = document.getElementById('tab-admin-btn');
+            
+            const viewForm = document.getElementById('view-form');
+            const viewDash = document.getElementById('view-dashboard');
+            const viewAdmin = document.getElementById('view-admin');
+
+            // Reset buttons
+            btnForm.className = "text-indigo-100 hover:bg-indigo-500 px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center space-x-2";
+            btnDash.className = "text-indigo-100 hover:bg-indigo-500 px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center space-x-2";
+            if(btnAdmin) btnAdmin.className = "text-indigo-100 hover:bg-indigo-500 px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center space-x-2";
+            
+            // Hide all views
+            viewForm.style.display = 'none';
+            viewDash.style.display = 'none';
+            if(viewAdmin) viewAdmin.style.display = 'none';
+
+            if (tab === 'form') {
+                btnForm.className = "bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center space-x-2";
+                viewForm.style.display = 'block';
+            } else if (tab === 'dashboard') {
+                btnDash.className = "bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center space-x-2";
+                viewDash.style.display = 'block';
+            } else if (tab === 'admin' && viewAdmin) {
+                btnAdmin.className = "bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center space-x-2";
+                viewAdmin.style.display = 'block';
+            }
+        }
+
+        function showNotification(msg, type) {
+            const notif = document.getElementById('notification');
+            const icon = document.getElementById('notif-icon');
+            const msgEl = document.getElementById('notif-msg');
+            
+            msgEl.innerText = msg;
+            
+            // Remove animation classes if exist
+            notif.classList.remove('animate-fade-in-down', 'animate-fade-out-up', 'hidden');
+            
+            if (type === 'success') {
+                notif.className = "fixed top-20 right-4 px-4 py-3 rounded-lg shadow-lg flex items-center space-x-2 z-50 bg-emerald-100 text-emerald-800 border border-emerald-200 animate-fade-in-down";
+                icon.setAttribute('data-lucide', 'check-circle');
+            } else {
+                notif.className = "fixed top-20 right-4 px-4 py-3 rounded-lg shadow-lg flex items-center space-x-2 z-50 bg-rose-100 text-rose-800 border border-rose-200 animate-fade-in-down";
+                icon.setAttribute('data-lucide', 'alert-circle');
+            }
+            
+            lucide.createIcons();
+
+            // Hide after 3 seconds
+            setTimeout(() => {
+                notif.classList.remove('animate-fade-in-down');
+                notif.classList.add('animate-fade-out-up');
+                setTimeout(() => notif.classList.add('hidden'), 300);
+            }, 3000);
+        }
+
+        // --- Dashboard Logic ---
+        function updateDashboard() {
+            const teamScores = {};
+            const topicGroupedScores = {};
+
+            evaluations.forEach(ev => {
+                // Aggregate Team Scores
+                if (!teamScores[ev.team]) teamScores[ev.team] = { team: ev.team, totalScore: 0, count: 0 };
+                teamScores[ev.team].totalScore += ev.totalScore;
+                teamScores[ev.team].count += 1;
+
+                // Aggregate by Topic -> Team (แยกกลุ่มตาม Topic เพื่อหา Top 5 Teams ในแต่ละหัวข้อ)
+                if (!topicGroupedScores[ev.topic]) {
+                    topicGroupedScores[ev.topic] = {};
+                }
+                if (!topicGroupedScores[ev.topic][ev.team]) {
+                    topicGroupedScores[ev.topic][ev.team] = { totalScore: 0, count: 0 };
+                }
+                topicGroupedScores[ev.topic][ev.team].totalScore += ev.totalScore;
+                topicGroupedScores[ev.topic][ev.team].count += 1;
+            });
+
+            // Top 3 Teams
+            const topTeams = Object.values(teamScores).sort((a, b) => b.totalScore - a.totalScore).slice(0, 3);
+            const listTeams = document.getElementById('list-top-teams');
+            if (topTeams.length === 0) {
+                listTeams.innerHTML = '<div class="p-8 text-center text-slate-500">ยังไม่มีข้อมูลการให้คะแนน</div>';
+            } else {
+                listTeams.innerHTML = topTeams.map((team, idx) => {
+                    const bgClass = idx === 0 ? 'bg-yellow-100 text-yellow-600 border border-yellow-300' :
+                                  idx === 1 ? 'bg-slate-200 text-slate-600 border border-slate-300' :
+                                  'bg-orange-100 text-orange-700 border border-orange-300';
+                    return `
+                        <li class="p-4 flex items-center hover:bg-slate-50 transition-colors">
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg shadow-sm mr-4 ${bgClass}">
+                                ${idx + 1}
+                            </div>
+                            <div class="flex-1">
+                                <h3 class="font-bold text-slate-800 text-lg">${team.team}</h3>
+                                <p class="text-xs text-slate-500">ประเมินแล้ว ${team.count} ครั้ง</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="block text-2xl font-black text-slate-800">${team.totalScore}</span>
+                                <span class="text-xs font-semibold text-slate-400">คะแนนสะสม</span>
+                            </div>
+                        </li>
+                    `;
+                }).join('');
+            }
+
+            // Top 5 Teams per Topic
+            const listTopics = document.getElementById('list-top-topics');
+            const topicKeys = Object.keys(topicGroupedScores);
+            
+            if (topicKeys.length === 0) {
+                listTopics.innerHTML = '<div class="p-8 text-center text-slate-500">ยังไม่มีข้อมูลการให้คะแนน</div>';
+            } else {
+                let html = '';
+                // เรียงตามชื่อหัวข้อตัวอักษร
+                topicKeys.sort().forEach(topic => {
+                    // หา Top 5 Teams ใน Topic นั้นๆ
+                    const teamsInTopic = Object.keys(topicGroupedScores[topic]).map(team => ({
+                        team: team,
+                        totalScore: topicGroupedScores[topic][team].totalScore,
+                        count: topicGroupedScores[topic][team].count
+                    })).sort((a, b) => b.totalScore - a.totalScore).slice(0, 5);
+
+                    html += `
+                        <li class="p-5 hover:bg-slate-50 transition-colors">
+                            <h3 class="font-bold text-indigo-700 mb-3 border-b border-indigo-100 pb-2 flex items-center">
+                                <i data-lucide="folder" class="w-4 h-4 mr-2"></i> ${topic}
+                            </h3>
+                            <ul class="space-y-2">
+                                ${teamsInTopic.map((t, idx) => `
+                                    <li class="flex items-center justify-between text-sm bg-white border border-slate-100 p-2 rounded-md shadow-sm">
+                                        <div class="flex items-center">
+                                            <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold text-xs mr-3">#${idx + 1}</span>
+                                            <span class="font-medium text-slate-800">${t.team} <span class="text-xs text-slate-400 font-normal ml-1">(ประเมิน ${t.count} ครั้ง)</span></span>
+                                        </div>
+                                        <div class="text-right font-bold text-indigo-600">
+                                            ${t.totalScore} <span class="text-xs font-normal text-slate-400">pts</span>
+                                        </div>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </li>
+                    `;
+                });
+                listTopics.innerHTML = html;
+                lucide.createIcons(); // วาดไอคอนใหม่สำหรับหมวดหมู่
+            }
+
+            // History Table
+            const tableHistory = document.getElementById('table-history');
+            if (evaluations.length === 0) {
+                tableHistory.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-400">ยังไม่มีประวัติการประเมิน</td></tr>`;
+            } else {
+                tableHistory.innerHTML = evaluations.map(ev => {
+                    const time = new Date(ev.timestamp).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="px-6 py-3 text-xs text-slate-500">${time}</td>
+                            <td class="px-6 py-3 font-medium text-slate-800">${ev.team}</td>
+                            <td class="px-6 py-3">${ev.topic}</td>
+                            <td class="px-6 py-3">${ev.judge}</td>
+                            <td class="px-6 py-3 text-center font-bold text-indigo-600">${ev.totalScore}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        // --- Admin Settings Logic ---
+        function populateDropdowns() {
+            const teamSelect = document.getElementById('input-team');
+            const topicSelect = document.getElementById('input-topic');
+            const judgeSelect = document.getElementById('input-judge');
+
+            const createOptions = (list, defaultText) => {
+                let html = `<option value="" disabled selected>-- ${defaultText} --</option>`;
+                list.forEach(item => {
+                    html += `<option value="${item}">${item}</option>`;
+                });
+                return html;
+            };
+
+            teamSelect.innerHTML = createOptions(appSettings.teams, 'เลือกทีม');
+            topicSelect.innerHTML = createOptions(appSettings.topics, 'เลือกหัวข้อ');
+            judgeSelect.innerHTML = createOptions(appSettings.judges, 'เลือกกรรมการ');
+        }
+
+        function renderAdminLists() {
+            const renderList = (type, listId) => {
+                const listEl = document.getElementById(listId);
+                if (appSettings[type].length === 0) {
+                    listEl.innerHTML = '<li class="text-sm text-slate-500 text-center py-2">ยังไม่มีข้อมูล</li>';
+                    return;
+                }
+                listEl.innerHTML = appSettings[type].map((item, index) => `
+                    <li class="flex justify-between items-center bg-white border border-slate-200 px-3 py-2 rounded-md text-sm shadow-sm">
+                        <span class="text-slate-700 font-medium">${item}</span>
+                        <button type="button" onclick="removeSettingItem('${type}', ${index})" class="text-rose-500 hover:text-rose-700 hover:bg-rose-50 p-1 rounded transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </li>
+                `).join('');
+            };
+
+            renderList('teams', 'setting-team-list');
+            renderList('topics', 'setting-topic-list');
+            renderList('judges', 'setting-judge-list');
+            lucide.createIcons(); // re-init icons for trash buttons
+        }
+
+        function addSettingItem(type) {
+            let inputId = '';
+            if (type === 'teams') inputId = 'setting-team-input';
+            if (type === 'topics') inputId = 'setting-topic-input';
+            if (type === 'judges') inputId = 'setting-judge-input';
+
+            const inputEl = document.getElementById(inputId);
+            const val = inputEl.value.trim();
+
+            if (!val) return;
+
+            // Check duplicate
+            if (appSettings[type].includes(val)) {
+                showNotification('มีชื่อนี้ในระบบแล้ว', 'error');
+                return;
+            }
+
+            appSettings[type].push(val);
+            inputEl.value = ''; // clear input
+            
+            saveSettings(); // บันทึกการตั้งค่าลง LocalStorage
+            renderAdminLists();
+            populateDropdowns();
+            showNotification('เพิ่มข้อมูลสำเร็จ', 'success');
+        }
+
+        function removeSettingItem(type, index) {
+            if(confirm('คุณแน่ใจหรือไม่ที่จะลบรายการนี้?')) {
+                appSettings[type].splice(index, 1);
+                
+                saveSettings(); // บันทึกการตั้งค่าลง LocalStorage
+                renderAdminLists();
+                populateDropdowns();
+                showNotification('ลบข้อมูลสำเร็จ', 'success');
+            }
+        }
+
+        // --- Data Management Logic ---
+        function clearAllEvaluations() {
+            if (evaluations.length === 0) {
+                showNotification('ไม่มีข้อมูลผลการประเมินให้ลบ', 'error');
+                return;
+            }
+
+            if(confirm('🚨 คำเตือน: คุณแน่ใจหรือไม่ที่จะลบ "ประวัติการให้คะแนนและอันดับทั้งหมด"?\n\nการกระทำนี้ไม่สามารถกู้คืนได้ (รายชื่อ Team, Topic และ Judge จะไม่ถูกลบ)')) {
+                evaluations = [];
+                saveEvaluations(); // บันทึกค่าว่างลง LocalStorage
+                updateDashboard(); // อัปเดตหน้า Dashboard ให้ว่างเปล่า
+                showNotification('รีเซ็ตผลการประเมินทั้งหมดเรียบร้อยแล้ว', 'success');
+            }
+        }
+    </script>
+</body>
+</html>
